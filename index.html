@@ -1,0 +1,2291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Quiltworks Studio — Offline Longarm Quilting Price &amp; Visual Quote</title>
+
+  <!-- PWA / Mobile Home-Screen Meta Tags -->
+  <meta name="theme-color" content="#3B574B" />
+  <meta name="description" content="Zero AI. Offline. Privacy First. Longarm quilting price estimator, live quilt mockup, and customer quote studio." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Quiltworks Studio" />
+  <meta name="application-name" content="Quiltworks Studio" />
+
+  <!-- Dynamic App Icon & Web App Manifest placeholders (populated via JS for single-file portability) -->
+  <link id="dynamicFavicon" rel="icon" type="image/svg+xml" href="" />
+  <link id="dynamicAppleIcon" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="dynamicManifest" rel="manifest" href="" />
+
+  <!-- Tailwind CSS CDN for responsive craft-studio layout -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            linen: '#FAF8F5',
+            parchment: '#F3EDE3',
+            sage: {
+              50: '#F2F6F4',
+              100: '#E2ECE7',
+              500: '#5A806F',
+              600: '#4A6B5D',
+              700: '#3B574B',
+              800: '#2A4037',
+            },
+            terracotta: {
+              50: '#FDF5F2',
+              100: '#FAE6DE',
+              500: '#B86B52',
+              600: '#A15942',
+            },
+            charcoal: '#2B2825',
+            muted: '#6F6962',
+            borderwarm: '#E6DEC8',
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+            serif: ['Georgia', 'Cambria', '"Times New Roman"', 'Times', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAF8F5;
+      color: #2B2825;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .stitch-rule {
+      background-image: linear-gradient(to right, #D8CEB8 50%, transparent 50%);
+      background-position: bottom;
+      background-size: 12px 1.5px;
+      background-repeat: repeat-x;
+    }
+
+    .studio-card {
+      box-shadow: 0 2px 12px -2px rgba(59, 87, 75, 0.06), 0 1px 3px -1px rgba(43, 40, 37, 0.04);
+    }
+
+    /* Clean custom swatch ring */
+    .swatch-btn.active {
+      box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px #4A6B5D;
+      transform: scale(1.06);
+    }
+
+    /* One-Time Offline Privacy Splash Banner */
+    #offline-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(24, 24, 27, 0.92);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+    }
+
+    #offline-splash.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Print Invoice Styling */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        color: #111111 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-full {
+        width: 100% !important;
+        max-width: 100% !important;
+        position: static !important;
+        grid-column: span 12 / span 12 !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1.5px solid #D1D5DB !important;
+        break-inside: avoid;
+      }
+      .print-grid {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 1.25rem !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-terracotta-100 selection:text-terracotta-600">
+
+  <!-- One-Time Startup Splash Banner -->
+  <div id="offline-splash" class="no-print" role="dialog" aria-live="polite" aria-label="Quiltworks Studio Privacy Notice">
+    <div class="text-center px-8 py-9 rounded-3xl bg-sage-800 border border-sage-600 shadow-2xl max-w-[90vw] w-full sm:max-w-lg">
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-sage-700 text-linen mb-5 border border-sage-500/50">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </div>
+      <h1 class="font-serif text-3xl sm:text-4xl font-extrabold tracking-tight text-white mb-3">
+        Zero AI. Offline. Privacy First.
+      </h1>
+      <p class="text-sm sm:text-base text-sage-100 mb-7">
+        Quiltworks Studio keeps your client quotes, prices, and patterns right on this device.
+      </p>
+      <button
+        id="offline-splash-btn"
+        type="button"
+        class="inline-flex items-center justify-center px-7 py-3 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 text-white font-bold text-sm shadow-lg transition cursor-pointer"
+      >
+        Enter Studio
+      </button>
+    </div>
+  </div>
+
+  <!-- PRO Studio Suite Upgrade Modal -->
+  <div id="proModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl border border-borderwarm shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-5 bg-sage-800 text-white flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-block text-[10px] font-bold uppercase tracking-widest bg-terracotta-500 text-white px-2.5 py-0.5 rounded-full mb-2">Optional Online Add-On</span>
+          <h3 id="proModalTitle" class="font-serif text-xl font-bold">PRO Studio Suite</h3>
+          <p class="text-xs text-sage-100 mt-1">Keep this offline calculator forever — upgrade only if you want online studio helpers.</p>
+        </div>
+        <button type="button" id="closeProModal" class="p-2 rounded-xl hover:bg-sage-700 transition cursor-pointer" aria-label="Close upgrade modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <ul class="space-y-2.5 text-sm text-charcoal">
+          <li class="flex items-start gap-2.5">
+            <span class="text-sage-600 font-bold mt-0.5">✓</span>
+            <span><strong>AI Photorealistic Quilt Preview:</strong> Turn your selected colors, blocks, and stitch motifs into realistic mockups.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="text-sage-600 font-bold mt-0.5">✓</span>
+            <span><strong>Quilt Machine Diagnostic Tool:</strong> Fast troubleshooting for tension loops, skipped stitches, needles, and shredding.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="text-sage-600 font-bold mt-0.5">✓</span>
+            <span><strong>Fabric Buyer's Guide:</strong> Cut buffers, shrinkage planning, wideback swaps, and bolt-shortage math.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="text-sage-600 font-bold mt-0.5">✓</span>
+            <span><strong>Thread &amp; Bobbin Corner:</strong> AI-generated pantograph motif ideas and thread-to-bobbin pairing guides.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="text-sage-600 font-bold mt-0.5">✓</span>
+            <span><strong>Fabric &amp; Supply Market Watch:</strong> Track typical cotton, wideback, and batting roll price ranges.</span>
+          </li>
+        </ul>
+        <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+          <a
+            href="#"
+            id="proCheckoutLink"
+            class="flex-1 text-center bg-terracotta-500 hover:bg-terracotta-600 text-white font-bold text-sm py-3 px-4 rounded-2xl shadow-sm transition"
+          >
+            Unlock PRO Studio Suite
+          </a>
+          <button
+            type="button"
+            id="dismissProModalBtn"
+            class="px-4 py-3 rounded-2xl border border-borderwarm text-sm font-semibold text-muted hover:bg-linen transition cursor-pointer"
+          >
+            Stay Offline Free
+          </button>
+        </div>
+        <p class="text-[11px] text-center text-muted">Zero AI code or API keys are included in this offline studio file.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-sage-800 text-white px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border border-sage-600">
+      <svg class="w-5 h-5 text-terracotta-100 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toastMessage" class="text-sm font-medium">Saved!</span>
+    </div>
+  </div>
+
+  <!-- Saved Quotes Modal / Drawer -->
+  <div id="savedModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/40 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl border border-borderwarm shadow-2xl w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-sage-700 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-serif text-lg font-bold">Saved Customer Quotes</h3>
+          <p class="text-xs text-sage-100">Stored locally on this device — works 100% offline</p>
+        </div>
+        <button type="button" id="closeSavedModal" class="p-2 rounded-xl hover:bg-sage-600 transition cursor-pointer" aria-label="Close saved quotes">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="savedQuotesList" class="p-5 overflow-y-auto space-y-2.5 flex-1"></div>
+      <div class="px-6 py-3.5 bg-linen border-t border-borderwarm flex items-center justify-between">
+        <span id="savedFooterCount" class="text-xs font-medium text-muted">0 quotes saved</span>
+        <button type="button" id="clearAllSavedBtn" class="text-xs font-semibold text-terracotta-600 hover:underline cursor-pointer hidden">Clear All History</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install App / Add to Home Screen Guide Modal -->
+  <div id="installModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-charcoal/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl border border-borderwarm shadow-2xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-5 bg-sage-700 text-white flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-sage-800 border border-sage-500/50 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-linen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <path d="M12 3v18M3 12h18" />
+              <path d="M3 3l9 9 9-9M3 21l9-9 9 9" stroke-opacity="0.7" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-serif text-lg font-bold">Install Quiltworks Studio</h3>
+            <p class="text-xs text-sage-100 mt-0.5">Save it as a 1-tap icon on your phone, tablet, or computer.</p>
+          </div>
+        </div>
+        <button type="button" id="closeInstallModal" class="p-2 rounded-xl hover:bg-sage-600 transition cursor-pointer" aria-label="Close install guide">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-3.5 text-sm text-charcoal">
+        <div id="installNativePromptBox" class="hidden bg-sage-50 border border-sage-200 rounded-2xl p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-sage-700 mb-1">One-Tap Install Ready</p>
+          <p class="text-xs text-muted mb-3">Your browser supports installing Quiltworks Studio directly as an app icon.</p>
+          <button
+            type="button"
+            id="installNativeBtn"
+            class="w-full bg-sage-600 hover:bg-sage-700 text-white font-bold text-sm py-2.5 px-4 rounded-xl shadow-sm transition cursor-pointer"
+          >
+            Install Quiltworks Studio Now
+          </button>
+        </div>
+
+        <div class="bg-linen/80 border border-borderwarm rounded-2xl p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-sage-800 flex items-center gap-2">
+              <span class="text-base">🍎</span> iPhone &amp; iPad (Safari)
+            </h4>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white border border-borderwarm text-muted">iOS</span>
+          </div>
+          <ol class="list-decimal list-inside text-xs text-muted space-y-1 pl-0.5">
+            <li>Open this link in <strong class="text-charcoal">Safari</strong> (not inside Facebook/Instagram).</li>
+            <li>Tap the <strong class="text-charcoal">Share</strong> button (square with an arrow pointing up).</li>
+            <li>Scroll down and tap <strong class="text-charcoal">Add to Home Screen</strong>.</li>
+            <li>Tap <strong class="text-charcoal">Add</strong> in the top-right corner.</li>
+          </ol>
+        </div>
+
+        <div class="bg-linen/80 border border-borderwarm rounded-2xl p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-sage-800 flex items-center gap-2">
+              <span class="text-base">🤖</span> Android (Chrome / Samsung)
+            </h4>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white border border-borderwarm text-muted">Android</span>
+          </div>
+          <ol class="list-decimal list-inside text-xs text-muted space-y-1 pl-0.5">
+            <li>Open this link in <strong class="text-charcoal">Chrome</strong>.</li>
+            <li>Tap the <strong class="text-charcoal">⋮ Menu</strong> button in the top-right corner.</li>
+            <li>Tap <strong class="text-charcoal">Add to Home Screen</strong> or <strong class="text-charcoal">Install app</strong>.</li>
+            <li>Confirm <strong class="text-charcoal">Install</strong> — the quilt icon appears on your home screen.</li>
+          </ol>
+        </div>
+
+        <div class="bg-linen/80 border border-borderwarm rounded-2xl p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-sage-800 flex items-center gap-2">
+              <span class="text-base">💻</span> Desktop (Windows / Mac)
+            </h4>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white border border-borderwarm text-muted">Desktop</span>
+          </div>
+          <ol class="list-decimal list-inside text-xs text-muted space-y-1 pl-0.5">
+            <li>In <strong class="text-charcoal">Chrome or Edge</strong>, click the <strong class="text-charcoal">Install</strong> icon in the address bar (if shown).</li>
+            <li>Or drag the <strong class="text-charcoal">lock/page icon</strong> from the address bar directly onto your Desktop.</li>
+            <li>If using the offline <code class="bg-white px-1 rounded border border-borderwarm">index.html</code> file, just save it to your Desktop and double-click to open anytime.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-linen border-t border-borderwarm flex items-center justify-between">
+        <span class="text-[11px] text-muted">Zero AI • Offline • Privacy First</span>
+        <button type="button" id="dismissInstallModalBtn" class="text-xs font-bold bg-sage-600 hover:bg-sage-700 text-white px-4 py-2 rounded-xl transition cursor-pointer">
+          Got It
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Studio Header (Editable & Persistent) -->
+  <header class="no-print bg-white border-b border-borderwarm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Custom Quilt Block SVG Icon -->
+        <div class="w-11 h-11 rounded-2xl bg-sage-600 flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6 text-linen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <path d="M12 3v18M3 12h18" />
+            <path d="M3 3l9 9 9-9M3 21l9-9 9 9" stroke-opacity="0.7" />
+          </svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <input
+              type="text"
+              id="studioName"
+              value="Quiltworks Studio"
+              aria-label="Editable Studio Name"
+              class="font-serif text-lg sm:text-xl font-bold text-sage-800 bg-transparent border-b border-dashed border-transparent hover:border-sage-500 focus:border-terracotta-500 focus:outline-none w-full max-w-xs sm:max-w-md truncate transition-colors"
+              placeholder="Click to name your studio..."
+            />
+            <span class="hidden lg:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sage-50 text-sage-700 border border-sage-100 shrink-0">
+              Zero AI • Offline • Privacy First
+            </span>
+            <button
+              type="button"
+              id="replaySplashBtn"
+              title="Replay Intro Banner"
+              class="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium text-muted hover:text-sage-700 hover:bg-sage-50 border border-transparent hover:border-sage-100 transition cursor-pointer shrink-0"
+            >
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Replay Intro</span>
+            </button>
+          </div>
+          <p class="text-xs text-muted">Quiltworks Studio • Offline Price &amp; Visual Quote</p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          id="installAppBtn"
+          class="inline-flex items-center gap-1.5 bg-terracotta-50 hover:bg-terracotta-100 text-terracotta-600 text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl border border-terracotta-100 transition cursor-pointer"
+          title="Add Quiltworks Studio as a Home Screen or Desktop icon"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Install App</span>
+        </button>
+
+        <button
+          type="button"
+          id="openSavedModalBtn"
+          class="inline-flex items-center gap-1.5 bg-parchment hover:bg-borderwarm/70 text-charcoal text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl border border-borderwarm transition cursor-pointer"
+        >
+          <svg class="w-4 h-4 text-sage-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+          </svg>
+          <span>Saved (<span id="savedCountBadge">0</span>)</span>
+        </button>
+
+        <button
+          type="button"
+          id="saveQuoteBtn"
+          class="inline-flex items-center gap-1.5 bg-sage-600 hover:bg-sage-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+          </svg>
+          <span>Save Quote</span>
+        </button>
+
+        <button
+          type="button"
+          id="resetQuoteBtn"
+          class="inline-flex items-center gap-1 text-muted hover:text-terracotta-600 text-xs sm:text-sm font-medium px-3 py-2.5 rounded-xl hover:bg-terracotta-50 transition cursor-pointer"
+          title="Reset fields for a new customer quote (keeps studio name & custom rates)"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">New Quote</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+      <!-- LEFT COLUMN: Studio Pricing & Visual Controls (7 columns on desktop) -->
+      <div class="no-print lg:col-span-7 space-y-6">
+
+        <!-- 1. Customer & Project Details -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 border border-borderwarm studio-card">
+          <div class="flex items-center justify-between pb-3 mb-4 stitch-rule">
+            <h2 class="font-serif text-lg font-bold text-sage-800 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-sage-50 text-sage-700 flex items-center justify-center text-sm font-sans font-bold">1</span>
+              Customer &amp; Quilt Details
+            </h2>
+            <span class="text-xs text-muted">Shown on invoice &amp; visual card</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="clientName" class="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">Customer Name</label>
+              <input
+                type="text"
+                id="clientName"
+                placeholder="e.g., Sarah Jenkins"
+                class="w-full rounded-xl border border-borderwarm bg-linen/60 px-3.5 py-2.5 text-sm text-charcoal focus:bg-white focus:border-sage-600 focus:outline-none transition"
+              />
+            </div>
+            <div>
+              <label for="clientContact" class="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">Phone / Email (Optional)</label>
+              <input
+                type="text"
+                id="clientContact"
+                placeholder="e.g., (555) 234-5678"
+                class="w-full rounded-xl border border-borderwarm bg-linen/60 px-3.5 py-2.5 text-sm text-charcoal focus:bg-white focus:border-sage-600 focus:outline-none transition"
+              />
+            </div>
+            <div>
+              <label for="quiltName" class="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">Quilt Name / Pattern</label>
+              <input
+                type="text"
+                id="quiltName"
+                placeholder="e.g., Autumn Log Cabin"
+                class="w-full rounded-xl border border-borderwarm bg-linen/60 px-3.5 py-2.5 text-sm text-charcoal focus:bg-white focus:border-sage-600 focus:outline-none transition"
+              />
+            </div>
+            <div>
+              <label for="dueDate" class="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">Target Due Date</label>
+              <input
+                type="date"
+                id="dueDate"
+                class="w-full rounded-xl border border-borderwarm bg-linen/60 px-3.5 py-2.5 text-sm text-charcoal focus:bg-white focus:border-sage-600 focus:outline-none transition"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Quilt Dimensions & Size Presets -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 border border-borderwarm studio-card">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 stitch-rule">
+            <h2 class="font-serif text-lg font-bold text-sage-800 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-sage-50 text-sage-700 flex items-center justify-center text-sm font-sans font-bold">2</span>
+              Quilt Dimensions
+            </h2>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-preset="baby" class="preset-btn text-xs px-2.5 py-1.5 rounded-lg bg-parchment hover:bg-sage-100 text-charcoal font-semibold transition cursor-pointer">Baby</button>
+              <button type="button" data-preset="throw" class="preset-btn text-xs px-2.5 py-1.5 rounded-lg bg-parchment hover:bg-sage-100 text-charcoal font-semibold transition cursor-pointer">Throw</button>
+              <button type="button" data-preset="twin" class="preset-btn text-xs px-2.5 py-1.5 rounded-lg bg-parchment hover:bg-sage-100 text-charcoal font-semibold transition cursor-pointer">Twin</button>
+              <button type="button" data-preset="queen" class="preset-btn text-xs px-2.5 py-1.5 rounded-lg bg-parchment hover:bg-sage-100 text-charcoal font-semibold transition cursor-pointer">Queen</button>
+              <button type="button" data-preset="king" class="preset-btn text-xs px-2.5 py-1.5 rounded-lg bg-parchment hover:bg-sage-100 text-charcoal font-semibold transition cursor-pointer">King</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 mb-4">
+            <div>
+              <label for="quiltWidth" class="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">Width (Inches)</label>
+              <div class="relative">
+                <input
+                  type="number"
+                  id="quiltWidth"
+                  min="10"
+                  max="200"
+                  step="0.5"
+                  value="66"
+                  class="w-full rounded-xl border border-borderwarm bg-linen/60 pl-4 pr-10 py-3 text-lg font-bold text-charcoal focus:bg-white focus:border-sage-600 focus:outline-none transition"
+                />
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-muted">in</span>
+              </div>
+            </div>
+            <div>
+              <label for="quiltLength" class="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">Length (Inches)</label>
+              <div class="relative">
+                <input
+                  type="number"
+                  id="quiltLength"
+                  min="10"
+                  max="200"
+                  step="0.5"
+                  value="86"
+                  class="w-full rounded-xl border border-borderwarm bg-linen/60 pl-4 pr-10 py-3 text-lg font-bold text-charcoal focus:bg-white focus:border-sage-600 focus:outline-none transition"
+                />
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-muted">in</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Dimension Badges -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-sage-50/80 rounded-2xl p-3 border border-sage-100">
+            <div class="bg-white rounded-xl p-2.5 border border-sage-100/80">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-muted">Total Sq In</div>
+              <div class="text-base sm:text-lg font-extrabold text-sage-800"><span id="statSqIn">5,676</span></div>
+            </div>
+            <div class="bg-white rounded-xl p-2.5 border border-sage-100/80">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-muted">Sq Feet</div>
+              <div class="text-base sm:text-lg font-extrabold text-sage-800"><span id="statSqFt">39.42</span></div>
+            </div>
+            <div class="bg-white rounded-xl p-2.5 border border-sage-100/80">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-muted">Perimeter</div>
+              <div class="text-base sm:text-lg font-extrabold text-sage-800"><span id="statPerimeter">304</span>"</div>
+            </div>
+            <div class="bg-white rounded-xl p-2.5 border border-sage-100/80">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-muted">Linear Yds</div>
+              <div class="text-base sm:text-lg font-extrabold text-sage-800"><span id="statLinearYds">2.39</span> yd</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Quilting Density Tiers -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 border border-borderwarm studio-card">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 stitch-rule">
+            <h2 class="font-serif text-lg font-bold text-sage-800 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-sage-50 text-sage-700 flex items-center justify-center text-sm font-sans font-bold">3</span>
+              Quilting Density &amp; Rates
+            </h2>
+            <span class="text-xs text-muted">Edit $/sq in right on each card</span>
+          </div>
+
+          <div id="tiersContainer" class="space-y-2.5 mb-4"></div>
+
+          <!-- Minimum Charge Toggle -->
+          <div class="bg-parchment/70 rounded-2xl p-4 border border-borderwarm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <label class="flex items-center gap-3 cursor-pointer select-none">
+              <input type="checkbox" id="useMinCharge" checked class="w-5 h-5 rounded-md accent-sage-600 cursor-pointer" />
+              <div>
+                <span class="text-sm font-bold text-charcoal block">Enforce Minimum Charge</span>
+                <span class="text-xs text-muted">Protects loading &amp; setup time on small quilts</span>
+              </div>
+            </label>
+            <div class="flex items-center gap-1.5 self-end sm:self-center">
+              <span class="text-sm font-semibold text-muted">$</span>
+              <input
+                type="number"
+                id="minChargeAmount"
+                min="0"
+                step="5"
+                value="45.00"
+                class="w-24 rounded-xl border border-borderwarm bg-white px-3 py-2 text-sm font-bold text-charcoal text-right focus:border-sage-600 focus:outline-none"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Integrated Visual Style Controls (Drives Live Canvas Directly) -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 border border-borderwarm studio-card space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 stitch-rule">
+            <h2 class="font-serif text-lg font-bold text-sage-800 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-terracotta-50 text-terracotta-600 flex items-center justify-center text-sm font-sans font-bold">4</span>
+              Visual Look &amp; Stitch Motif
+            </h2>
+            <span class="text-xs font-medium text-terracotta-600 bg-terracotta-50 px-2.5 py-1 rounded-full">Updates Canvas Live</span>
+          </div>
+
+          <!-- Quilt Top Color Palette Swatches -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-semibold uppercase tracking-wider text-muted">Quilt Top Color Palette</label>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] text-muted">Custom Accent:</span>
+                <input type="color" id="customPaletteColor" value="#4A6B5D" class="w-6 h-6 rounded border border-borderwarm cursor-pointer" aria-label="Custom quilt color" />
+              </div>
+            </div>
+            <div id="paletteSwatches" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- Block Pattern & Stitch Motif Selectors -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="blockPattern" class="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">Quilt Top Block Pattern</label>
+              <select id="blockPattern" class="w-full rounded-xl border border-borderwarm bg-linen/60 px-3.5 py-2.5 text-sm font-medium text-charcoal focus:bg-white focus:border-sage-600 focus:outline-none">
+                <option value="patchwork">Patchwork Squares</option>
+                <option value="flying_geese">Flying Geese</option>
+                <option value="nine_patch">Nine-Patch</option>
+                <option value="log_cabin">Log Cabin</option>
+                <option value="strip_modern">Strip / Modern</option>
+                <option value="wholecloth">Solid Wholecloth</option>
+              </select>
+            </div>
+            <div>
+              <label for="stitchMotif" class="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">Stitch Motif (Live Texture)</label>
+              <select id="stitchMotif" class="w-full rounded-xl border border-borderwarm bg-linen/60 px-3.5 py-2.5 text-sm font-medium text-charcoal focus:bg-white focus:border-sage-600 focus:outline-none">
+                <option value="swirls">Swirls &amp; Loops</option>
+                <option value="meander">Meander / Stipple</option>
+                <option value="feathers">Feathers</option>
+                <option value="clamshells">Clamshells</option>
+                <option value="grid">Geometric Grid</option>
+                <option value="vines">Floral Vines</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Thread & Binding Color Swatches -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-semibold uppercase tracking-wider text-muted">Thread Color</label>
+                <input type="color" id="threadColorPicker" value="#F8F3E6" class="w-5 h-5 rounded border border-borderwarm cursor-pointer" aria-label="Custom thread color" />
+              </div>
+              <div id="threadSwatches" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-semibold uppercase tracking-wider text-muted">Binding Color</label>
+                <button type="button" id="matchTopBindingBtn" class="text-[11px] font-semibold text-sage-700 hover:underline cursor-pointer">Match Quilt Top</button>
+              </div>
+              <div id="bindingSwatches" class="flex flex-wrap gap-2 items-center"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Materials, Batting, Backing, Thread & Binding Add-Ons -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 border border-borderwarm studio-card space-y-6">
+          <div class="pb-3 stitch-rule">
+            <h2 class="font-serif text-lg font-bold text-sage-800 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-sage-50 text-sage-700 flex items-center justify-center text-sm font-sans font-bold">5</span>
+              Materials, Binding &amp; Extras
+            </h2>
+          </div>
+
+          <!-- Batting Calculator -->
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="battingMode" class="text-sm font-bold text-charcoal">Batting</label>
+              <span id="battingOverhangNote" class="text-xs font-semibold text-sage-700 bg-sage-50 px-2.5 py-1 rounded-lg">Needs 74" × 94" (+4" overhang/side)</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-6">
+                <select id="battingMode" class="w-full rounded-xl border border-borderwarm bg-linen/60 px-3.5 py-2.5 text-sm font-medium text-charcoal">
+                  <option value="off">Off / None ($0.00)</option>
+                  <option value="customer">Customer Supplied ($0.00)</option>
+                  <option value="studio" selected>Studio Supplied Batting</option>
+                </select>
+              </div>
+              <div id="battingInputsWrap" class="sm:col-span-6 grid grid-cols-2 gap-2">
+                <div>
+                  <label for="battingPricePerYd" class="block text-[11px] font-semibold text-muted mb-0.5">$/Yard</label>
+                  <input type="number" id="battingPricePerYd" min="0" step="0.50" value="14.00" class="w-full rounded-xl border border-borderwarm bg-linen/60 px-3 py-2 text-sm font-bold text-charcoal" />
+                </div>
+                <div>
+                  <label for="battingMarkupPct" class="block text-[11px] font-semibold text-muted mb-0.5">Markup %</label>
+                  <input type="number" id="battingMarkupPct" min="0" max="200" step="5" value="15" class="w-full rounded-xl border border-borderwarm bg-linen/60 px-3 py-2 text-sm font-bold text-charcoal" />
+                </div>
+              </div>
+            </div>
+            <p id="battingSummaryText" class="text-xs text-muted bg-parchment/50 px-3 py-2 rounded-xl"></p>
+          </div>
+
+          <hr class="border-borderwarm/70" />
+
+          <!-- Backing Seaming & 108" Wideback -->
+          <div class="space-y-3">
+            <label class="text-sm font-bold text-charcoal block">Backing &amp; Piecing</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="bg-linen/60 p-3 rounded-2xl border border-borderwarm space-y-2">
+                <label class="flex items-center justify-between cursor-pointer select-none">
+                  <span class="flex items-center gap-2 text-sm font-semibold text-charcoal">
+                    <input type="checkbox" id="useSeaming" class="w-4 h-4 rounded accent-sage-600 cursor-pointer" />
+                    Seaming / Piecing Fee
+                  </span>
+                </label>
+                <div id="seamingFields" class="hidden grid grid-cols-2 gap-2 pt-1">
+                  <div>
+                    <label for="seamCount" class="block text-[11px] text-muted">Seams</label>
+                    <input type="number" id="seamCount" min="1" step="1" value="1" class="w-full rounded-lg border border-borderwarm bg-white px-2.5 py-1.5 text-sm font-bold" />
+                  </div>
+                  <div>
+                    <label for="seamRate" class="block text-[11px] text-muted">$/Seam</label>
+                    <input type="number" id="seamRate" min="0" step="1" value="15.00" class="w-full rounded-lg border border-borderwarm bg-white px-2.5 py-1.5 text-sm font-bold" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-linen/60 p-3 rounded-2xl border border-borderwarm space-y-2">
+                <label class="flex items-center justify-between cursor-pointer select-none">
+                  <span class="flex items-center gap-2 text-sm font-semibold text-charcoal">
+                    <input type="checkbox" id="useWideback" class="w-4 h-4 rounded accent-sage-600 cursor-pointer" />
+                    Supply 108" Wideback
+                  </span>
+                  <span id="widebackBadge" class="text-[11px] font-bold text-sage-700">2.63 yds</span>
+                </label>
+                <div id="widebackFields" class="hidden grid grid-cols-2 gap-2 pt-1">
+                  <div>
+                    <label for="widebackYards" class="block text-[11px] text-muted">Yards</label>
+                    <input type="number" id="widebackYards" min="0.25" step="0.125" value="2.625" class="w-full rounded-lg border border-borderwarm bg-white px-2.5 py-1.5 text-sm font-bold" />
+                  </div>
+                  <div>
+                    <label for="widebackPrice" class="block text-[11px] text-muted">$/Yard</label>
+                    <input type="number" id="widebackPrice" min="0" step="0.50" value="18.00" class="w-full rounded-lg border border-borderwarm bg-white px-2.5 py-1.5 text-sm font-bold" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <hr class="border-borderwarm/70" />
+
+          <!-- Thread & Bobbin -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <div>
+              <label for="threadFee" class="block text-sm font-bold text-charcoal mb-1.5">Thread &amp; Bobbin Fee ($)</label>
+              <input type="number" id="threadFee" min="0" step="1" value="8.00" class="w-full rounded-xl border border-borderwarm bg-linen/60 px-3.5 py-2.5 text-sm font-bold text-charcoal" />
+            </div>
+            <label class="flex items-center justify-between p-3 rounded-2xl border border-borderwarm bg-terracotta-50/60 cursor-pointer select-none">
+              <span class="flex items-center gap-2.5">
+                <input type="checkbox" id="specialtyThread" class="w-4 h-4 rounded accent-terracotta-500 cursor-pointer" />
+                <div>
+                  <span class="text-sm font-semibold text-charcoal block">Specialty / Metallic</span>
+                  <span class="text-[11px] text-muted">Adds shimmer on canvas</span>
+                </div>
+              </span>
+              <span class="text-xs font-bold text-terracotta-600">+$12</span>
+            </label>
+          </div>
+
+          <hr class="border-borderwarm/70" />
+
+          <!-- Binding Finish -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-8">
+              <label for="bindingFinish" class="block text-sm font-bold text-charcoal mb-1.5">
+                Binding Finish <span class="text-xs font-normal text-muted">(Perimeter: <span id="bindingPerimeterText">304"</span>)</span>
+              </label>
+              <select id="bindingFinish" class="w-full rounded-xl border border-borderwarm bg-linen/60 px-3.5 py-2.5 text-sm font-medium text-charcoal">
+                <option value="none" data-rate="0">None / Customer Binds ($0.00/in)</option>
+                <option value="front" data-rate="0.12">Machine Attached to Front Only ($0.12/in)</option>
+                <option value="full" data-rate="0.22" selected>Full Machine Binding ($0.22/in)</option>
+                <option value="hand" data-rate="0.35">Hand-Finished Binding ($0.35/in)</option>
+              </select>
+            </div>
+            <div class="sm:col-span-4">
+              <label for="bindingRate" class="block text-xs font-semibold text-muted mb-1">Rate / Inch ($)</label>
+              <input type="number" id="bindingRate" min="0" step="0.01" value="0.22" class="w-full rounded-xl border border-borderwarm bg-linen/60 px-3.5 py-2.5 text-sm font-bold text-charcoal" />
+            </div>
+          </div>
+
+          <hr class="border-borderwarm/70" />
+
+          <!-- Rush Fee & Discount -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-linen/60 p-3.5 rounded-2xl border border-borderwarm space-y-2">
+              <label class="flex items-center gap-2 text-sm font-semibold text-charcoal cursor-pointer select-none">
+                <input type="checkbox" id="useRush" class="w-4 h-4 rounded accent-terracotta-500 cursor-pointer" />
+                Rush Order Fee
+              </label>
+              <div id="rushFields" class="hidden flex items-center gap-2">
+                <select id="rushType" class="rounded-lg border border-borderwarm bg-white px-2 py-1.5 text-xs font-semibold">
+                  <option value="pct">%</option>
+                  <option value="flat">$</option>
+                </select>
+                <input type="number" id="rushValue" min="0" step="1" value="20" class="w-full rounded-lg border border-borderwarm bg-white px-2.5 py-1.5 text-sm font-bold text-right" />
+              </div>
+            </div>
+
+            <div class="bg-linen/60 p-3.5 rounded-2xl border border-borderwarm space-y-2">
+              <label class="flex items-center gap-2 text-sm font-semibold text-charcoal cursor-pointer select-none">
+                <input type="checkbox" id="useDiscount" class="w-4 h-4 rounded accent-sage-600 cursor-pointer" />
+                Apply Discount
+              </label>
+              <div id="discountFields" class="hidden flex items-center gap-2">
+                <select id="discountType" class="rounded-lg border border-borderwarm bg-white px-2 py-1.5 text-xs font-semibold">
+                  <option value="pct">%</option>
+                  <option value="flat">$</option>
+                </select>
+                <input type="number" id="discountValue" min="0" step="1" value="10" class="w-full rounded-lg border border-borderwarm bg-white px-2.5 py-1.5 text-sm font-bold text-right" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Quote Notes -->
+          <div>
+            <label for="quoteNotes" class="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">Notes / Turnaround Details (Shown on Quote)</label>
+            <input type="text" id="quoteNotes" placeholder="e.g., Est. 2-week turnaround • Gentle cold wash care card included" class="w-full rounded-xl border border-borderwarm bg-linen/60 px-3.5 py-2.5 text-sm text-charcoal focus:bg-white focus:border-sage-600 focus:outline-none" />
+          </div>
+        </section>
+
+        <!-- 6. Greyed-Out PRO Studio Suite Teaser Section (No AI Code Inside) -->
+        <section class="bg-white/70 rounded-3xl p-5 sm:p-6 border border-dashed border-borderwarm studio-card">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 stitch-rule">
+            <div>
+              <h2 class="font-serif text-lg font-bold text-charcoal/65 flex items-center gap-2">
+                <svg class="w-5 h-5 text-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                PRO Studio Suite
+              </h2>
+              <p class="text-xs text-muted">Optional online add-ons — click any locked tool to preview what's included.</p>
+            </div>
+            <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-parchment text-muted border border-borderwarm">Locked</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button type="button" data-pro-feature="AI Photorealistic Quilt Preview" class="pro-teaser-btn text-left p-4 rounded-2xl border border-borderwarm bg-linen/70 opacity-65 hover:opacity-100 hover:border-sage-500 transition cursor-pointer">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-sm font-bold text-charcoal">AI Photorealistic Quilt Preview</span>
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-sage-800 text-white shrink-0">PRO</span>
+              </div>
+              <p class="text-xs text-muted">Generate realistic draped studio mockups synced from your quilt settings.</p>
+            </button>
+
+            <button type="button" data-pro-feature="Quilt Machine Diagnostic Tool" class="pro-teaser-btn text-left p-4 rounded-2xl border border-borderwarm bg-linen/70 opacity-65 hover:opacity-100 hover:border-sage-500 transition cursor-pointer">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-sm font-bold text-charcoal">Quilt Machine Diagnostic Tool</span>
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-sage-800 text-white shrink-0">PRO</span>
+              </div>
+              <p class="text-xs text-muted">Fix tension loops, skipped stitches, shredding, and needle mismatches.</p>
+            </button>
+
+            <button type="button" data-pro-feature="Fabric Buyer's Guide" class="pro-teaser-btn text-left p-4 rounded-2xl border border-borderwarm bg-linen/70 opacity-65 hover:opacity-100 hover:border-sage-500 transition cursor-pointer">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-sm font-bold text-charcoal">Fabric Buyer's Guide</span>
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-sage-800 text-white shrink-0">PRO</span>
+              </div>
+              <p class="text-xs text-muted">Shrinkage buffers, wideback yardage swaps, and cotton quality checks.</p>
+            </button>
+
+            <button type="button" data-pro-feature="Thread & Bobbin Corner (AI Patterns)" class="pro-teaser-btn text-left p-4 rounded-2xl border border-borderwarm bg-linen/70 opacity-65 hover:opacity-100 hover:border-sage-500 transition cursor-pointer">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-sm font-bold text-charcoal">Thread &amp; Bobbin Corner</span>
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-sage-800 text-white shrink-0">PRO</span>
+              </div>
+              <p class="text-xs text-muted">AI-generated pantograph pattern ideas and bobbin tension pairings.</p>
+            </button>
+
+            <button type="button" data-pro-feature="Fabric & Supply Market Watch" class="pro-teaser-btn sm:col-span-2 text-left p-4 rounded-2xl border border-borderwarm bg-linen/70 opacity-65 hover:opacity-100 hover:border-sage-500 transition cursor-pointer">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-sm font-bold text-charcoal">Fabric &amp; Supply Market Watch</span>
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-sage-800 text-white shrink-0">PRO</span>
+              </div>
+              <p class="text-xs text-muted">Benchmark retail price ranges for quilting cotton, 108" wideback, and batting rolls.</p>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: Sticky Live Canvas Preview + Itemized Quote Card (5 columns) -->
+      <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-6 print-full">
+        <div class="print-grid space-y-6">
+
+          <!-- Live Projected Quilt Look Canvas Card -->
+          <div class="print-card bg-white rounded-3xl border border-borderwarm studio-card overflow-hidden">
+            <div class="px-5 py-3.5 bg-parchment/70 border-b border-borderwarm flex items-center justify-between gap-2">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-widest text-terracotta-600">Live Studio Mockup</p>
+                <h3 class="font-serif text-base font-bold text-sage-800">Projected Quilt Look</h3>
+              </div>
+              <label class="no-print flex items-center gap-1.5 text-xs font-semibold text-charcoal bg-white px-2.5 py-1.5 rounded-xl border border-borderwarm cursor-pointer select-none">
+                <input type="checkbox" id="showRuler" checked class="w-3.5 h-3.5 rounded accent-sage-600 cursor-pointer" />
+                <span>Ruler</span>
+              </label>
+            </div>
+
+            <div class="p-4 bg-linen/50 flex items-center justify-center">
+              <canvas id="quiltCanvas" class="w-full h-auto rounded-2xl block"></canvas>
+            </div>
+
+            <div class="px-5 py-3 bg-white border-t border-borderwarm flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+              <span id="canvasCaptionLeft" class="font-medium text-charcoal">Patchwork • Swirls &amp; Loops</span>
+              <span id="canvasCaptionRight" class="font-semibold text-sage-700">66" × 86"</span>
+            </div>
+
+            <div class="no-print px-4 pb-4">
+              <button
+                type="button"
+                id="downloadCardBtn"
+                class="w-full bg-sage-600 hover:bg-sage-700 active:scale-[0.99] text-white font-bold text-sm py-3 px-4 rounded-2xl shadow-sm flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span>Download Visual Quote Card (PNG)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Itemized Customer Quote Panel -->
+          <div class="print-card bg-white rounded-3xl border-2 border-sage-700/20 studio-card overflow-hidden">
+            <div class="bg-sage-700 text-linen px-6 py-4">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-widest text-sage-100/80">Longarm Quilting Estimate</p>
+                  <h2 id="cardStudioName" class="font-serif text-lg font-bold text-white">Quiltworks Studio</h2>
+                </div>
+                <span id="cardDate" class="text-[11px] bg-sage-800/80 text-sage-100 px-2.5 py-1 rounded-lg font-medium shrink-0"></span>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-sage-600/70 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-sage-100">
+                <div><span class="opacity-75">Client:</span> <strong id="cardClientName" class="text-white">Valued Quilter</strong></div>
+                <div id="cardContactWrap" class="hidden"><strong id="cardClientContact" class="text-white"></strong></div>
+                <div><span class="opacity-75">Project:</span> <strong id="cardQuiltName" class="text-white">66" × 86" Quilt</strong></div>
+                <div id="cardDueWrap" class="hidden"><span class="opacity-75">Due:</span> <strong id="cardDueDate" class="text-white"></strong></div>
+              </div>
+            </div>
+
+            <div class="p-5 space-y-3.5">
+              <div id="lineItemsList" class="divide-y divide-borderwarm/70 text-sm"></div>
+
+              <!-- Optional Sales Tax -->
+              <div class="pt-2 border-t border-dashed border-borderwarm space-y-2">
+                <div class="flex items-center justify-between text-xs no-print">
+                  <label class="flex items-center gap-2 cursor-pointer select-none text-muted font-medium">
+                    <input type="checkbox" id="useTax" class="w-4 h-4 rounded accent-sage-600 cursor-pointer" />
+                    <span>Include Sales Tax</span>
+                  </label>
+                  <div class="flex items-center gap-1">
+                    <input type="number" id="taxRate" min="0" max="25" step="0.25" value="7.0" class="w-16 rounded-lg border border-borderwarm bg-linen px-2 py-1 text-xs font-bold text-charcoal text-right" />
+                    <span class="text-muted font-semibold">%</span>
+                  </div>
+                </div>
+                <div id="taxRow" class="hidden flex items-center justify-between text-sm text-muted">
+                  <span>Sales Tax (<span id="taxRateText">7</span>%)</span>
+                  <span id="taxAmountText" class="font-semibold text-charcoal">$0.00</span>
+                </div>
+              </div>
+
+              <!-- Grand Total Box -->
+              <div class="bg-sage-50 rounded-2xl p-4 border border-sage-100 flex items-baseline justify-between">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-sage-700 block">Estimated Total</span>
+                  <span class="text-xs text-muted">50% Deposit: <strong id="depositText" class="text-charcoal">$0.00</strong></span>
+                </div>
+                <span id="grandTotalText" class="font-serif text-3xl font-extrabold text-sage-800">$0.00</span>
+              </div>
+
+              <div id="cardNotesBox" class="hidden bg-terracotta-50/70 border border-terracotta-100 rounded-xl px-3.5 py-2 text-xs text-charcoal">
+                <strong class="text-terracotta-600">Notes:</strong> <span id="cardNotesText"></span>
+              </div>
+
+              <!-- Primary Customer Actions -->
+              <div class="no-print space-y-2 pt-1">
+                <button
+                  type="button"
+                  id="copySmsBtn"
+                  class="w-full bg-terracotta-500 hover:bg-terracotta-600 active:scale-[0.99] text-white font-bold text-sm py-3 px-4 rounded-2xl shadow-sm flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2" />
+                  </svg>
+                  <span>Copy Text / SMS Quote</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="printInvoiceBtn"
+                  class="w-full bg-parchment hover:bg-borderwarm/70 text-sage-800 font-semibold text-sm py-2.5 px-4 rounded-2xl border border-borderwarm flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2z" />
+                  </svg>
+                  <span>Print / Save PDF Invoice</span>
+                </button>
+              </div>
+              <p class="text-[11px] text-center text-muted">Estimate valid for 30 days • Final total confirmed upon inspection</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Quiltworks Studio — Longarm Quilting Price & Visual Quote
+     * 100% Offline, Single-File HTML5 Canvas & Pricing Engine
+     */
+    (function () {
+      const STORAGE_KEY = 'longarm_visual_studio_state_v2';
+      const HISTORY_KEY = 'longarm_visual_studio_history_v2';
+
+      const DEFAULT_TIERS = [
+        { id: 'e2e_light', name: 'Edge-to-Edge Light', desc: 'Open, airy all-over design', rate: 0.015 },
+        { id: 'e2e_medium', name: 'Edge-to-Edge Medium', desc: 'Balanced classic pantograph coverage', rate: 0.020 },
+        { id: 'e2e_dense', name: 'Edge-to-Edge Dense', desc: 'Tightly stitched intricate texture', rate: 0.025 },
+        { id: 'semi_custom', name: 'Semi-Custom', desc: 'Custom borders + E2E center', rate: 0.032 },
+        { id: 'full_custom', name: 'Full Custom', desc: 'Ruler work, SID & unique block motifs', rate: 0.045 },
+      ];
+
+      const SIZE_PRESETS = {
+        baby: { width: 36, length: 52, label: 'Baby Quilt' },
+        throw: { width: 50, length: 65, label: 'Throw Quilt' },
+        twin: { width: 70, length: 90, label: 'Twin Quilt' },
+        queen: { width: 90, length: 108, label: 'Queen Quilt' },
+        king: { width: 108, length: 108, label: 'King Quilt' },
+      };
+
+      const PALETTES = [
+        { id: 'soft_cream', name: 'Soft Cream', colors: ['#F5EFE2', '#E8DAC2', '#CFC0A8', '#FAF7F0'] },
+        { id: 'sage_garden', name: 'Sage Garden', colors: ['#4A6B5D', '#7E9B8C', '#E8E3D5', '#C86D51'] },
+        { id: 'dusty_rose', name: 'Dusty Rose', colors: ['#C7858A', '#E5C0C2', '#F7F0EA', '#7E6B6C'] },
+        { id: 'navy_indigo', name: 'Navy Indigo', colors: ['#1E3554', '#4A6D94', '#EBF0F4', '#C69C6D'] },
+        { id: 'terracotta', name: 'Terracotta', colors: ['#B86B52', '#D99E82', '#F5ECE2', '#6C5647'] },
+        { id: 'mono_gray', name: 'Monochrome Gray', colors: ['#4A4D50', '#8C9196', '#D9DCE0', '#F4F5F6'] },
+      ];
+
+      const THREAD_SWATCHES = [
+        { name: 'White', hex: '#FFFFFF' },
+        { name: 'Cream', hex: '#F5EBD6' },
+        { name: 'Silver', hex: '#C2C6CA' },
+        { name: 'Charcoal', hex: '#3E3E3E' },
+        { name: 'Rose Gold', hex: '#C89282' },
+        { name: 'Gold Metallic', hex: '#D4AF37' },
+        { name: 'Navy', hex: '#1F3A5F' },
+      ];
+
+      const BINDING_SWATCHES = [
+        { name: 'Sage', hex: '#4A6B5D' },
+        { name: 'Terracotta', hex: '#B86B52' },
+        { name: 'Navy', hex: '#1E3554' },
+        { name: 'Charcoal', hex: '#2F2E2C' },
+        { name: 'Cream', hex: '#EFE6D5' },
+        { name: 'Dusty Rose', hex: '#B06E73' },
+      ];
+
+      let state = {
+        studioName: 'Quiltworks Studio',
+        clientName: '',
+        clientContact: '',
+        quiltName: '',
+        dueDate: '',
+        width: 66,
+        length: 86,
+        selectedTierId: 'e2e_medium',
+        tiers: JSON.parse(JSON.stringify(DEFAULT_TIERS)),
+        useMinCharge: true,
+        minChargeAmount: 45,
+        paletteId: 'sage_garden',
+        customPaletteHex: '#4A6B5D',
+        blockPattern: 'patchwork',
+        stitchMotif: 'swirls',
+        threadColor: '#F5EBD6',
+        bindingColor: '#4A6B5D',
+        battingMode: 'studio',
+        battingPricePerYd: 14,
+        battingMarkupPct: 15,
+        useSeaming: false,
+        seamCount: 1,
+        seamRate: 15,
+        useWideback: false,
+        widebackYards: 2.625,
+        widebackPrice: 18,
+        threadFee: 8,
+        specialtyThread: false,
+        bindingFinish: 'full',
+        bindingRate: 0.22,
+        useRush: false,
+        rushType: 'pct',
+        rushValue: 20,
+        useDiscount: false,
+        discountType: 'pct',
+        discountValue: 10,
+        useTax: false,
+        taxRate: 7.0,
+        quoteNotes: '',
+        showRuler: true,
+      };
+
+      let latestCalc = null;
+      let toastTimer = null;
+
+      function fmtMoney(n) {
+        return '$' + (Number.isFinite(n) ? n : 0).toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastMessage').textContent = msg;
+        el.classList.remove('translate-y-20', 'opacity-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('translate-y-20', 'opacity-0'), 2600);
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state = {
+              ...state,
+              ...parsed,
+              tiers: Array.isArray(parsed.tiers) && parsed.tiers.length === DEFAULT_TIERS.length
+                ? parsed.tiers
+                : JSON.parse(JSON.stringify(DEFAULT_TIERS)),
+            };
+          }
+        } catch (e) {
+          console.warn('Could not load saved state:', e);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.warn('Could not persist state:', e);
+        }
+      }
+
+      function getActivePaletteColors() {
+        if (state.paletteId === 'custom') {
+          return [state.customPaletteHex, '#F5EFE6', '#D8CEC0', '#4A4642'];
+        }
+        const p = PALETTES.find((item) => item.id === state.paletteId) || PALETTES[1];
+        return p.colors;
+      }
+
+      function renderTiers() {
+        const container = document.getElementById('tiersContainer');
+        container.innerHTML = '';
+        state.tiers.forEach((tier) => {
+          const active = tier.id === state.selectedTierId;
+          const card = document.createElement('div');
+          card.className = `rounded-2xl border p-3.5 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+            active ? 'border-sage-600 bg-sage-50/90 ring-1 ring-sage-600' : 'border-borderwarm bg-linen/40 hover:bg-linen'
+          }`;
+          card.innerHTML = `
+            <div class="flex items-start gap-3">
+              <div class="mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${active ? 'border-sage-600 bg-sage-600' : 'border-muted/50 bg-white'}">
+                ${active ? '<div class="w-2 h-2 rounded-full bg-white"></div>' : ''}
+              </div>
+              <div>
+                <div class="text-sm font-bold text-charcoal">${tier.name}</div>
+                <div class="text-xs text-muted">${tier.desc}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 self-end sm:self-center bg-white px-2.5 py-1.5 rounded-xl border border-borderwarm" onclick="event.stopPropagation()">
+              <span class="text-xs text-muted font-semibold">$</span>
+              <input type="number" step="0.001" min="0" value="${Number(tier.rate).toFixed(3)}" class="w-16 text-right text-sm font-bold text-sage-800 focus:outline-none" aria-label="${tier.name} rate per square inch" />
+              <span class="text-xs text-muted">/sq in</span>
+            </div>
+          `;
+          card.addEventListener('click', () => {
+            state.selectedTierId = tier.id;
+            renderTiers();
+            updateAll();
+          });
+          card.querySelector('input').addEventListener('input', (e) => {
+            const v = parseFloat(e.target.value);
+            tier.rate = Number.isFinite(v) && v >= 0 ? v : 0;
+            state.selectedTierId = tier.id;
+            updateAll();
+          });
+          container.appendChild(card);
+        });
+      }
+
+      function renderSwatches() {
+        // Palette cards
+        const palEl = document.getElementById('paletteSwatches');
+        palEl.innerHTML = '';
+        PALETTES.forEach((p) => {
+          const active = state.paletteId === p.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition cursor-pointer ${
+            active ? 'border-sage-600 bg-sage-50 ring-1 ring-sage-600' : 'border-borderwarm bg-linen/50 hover:bg-linen'
+          }`;
+          btn.innerHTML = `
+            <span class="flex -space-x-1 shrink-0">
+              ${p.colors.slice(0, 3).map((c) => `<span class="w-4 h-4 rounded-full border border-white" style="background:${c}"></span>`).join('')}
+            </span>
+            <span class="text-xs font-semibold text-charcoal truncate">${p.name}</span>
+          `;
+          btn.addEventListener('click', () => {
+            state.paletteId = p.id;
+            renderSwatches();
+            updateAll();
+          });
+          palEl.appendChild(btn);
+        });
+
+        // Thread swatches
+        const tEl = document.getElementById('threadSwatches');
+        tEl.innerHTML = '';
+        THREAD_SWATCHES.forEach((sw) => {
+          const active = state.threadColor.toLowerCase() === sw.hex.toLowerCase();
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = sw.name;
+          btn.className = `swatch-btn w-7 h-7 rounded-full border border-borderwarm transition cursor-pointer ${active ? 'active' : ''}`;
+          btn.style.background = sw.hex;
+          btn.addEventListener('click', () => {
+            state.threadColor = sw.hex;
+            document.getElementById('threadColorPicker').value = sw.hex;
+            renderSwatches();
+            updateAll();
+          });
+          tEl.appendChild(btn);
+        });
+
+        // Binding swatches
+        const bEl = document.getElementById('bindingSwatches');
+        bEl.innerHTML = '';
+        BINDING_SWATCHES.forEach((sw) => {
+          const active = state.bindingColor.toLowerCase() === sw.hex.toLowerCase();
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = sw.name;
+          btn.className = `swatch-btn w-7 h-7 rounded-full border border-borderwarm transition cursor-pointer ${active ? 'active' : ''}`;
+          btn.style.background = sw.hex;
+          btn.addEventListener('click', () => {
+            state.bindingColor = sw.hex;
+            renderSwatches();
+            updateAll();
+          });
+          bEl.appendChild(btn);
+        });
+      }
+
+      function syncInputs() {
+        document.getElementById('studioName').value = state.studioName;
+        document.getElementById('clientName').value = state.clientName;
+        document.getElementById('clientContact').value = state.clientContact;
+        document.getElementById('quiltName').value = state.quiltName;
+        document.getElementById('dueDate').value = state.dueDate;
+        document.getElementById('quiltWidth').value = state.width;
+        document.getElementById('quiltLength').value = state.length;
+        document.getElementById('useMinCharge').checked = state.useMinCharge;
+        document.getElementById('minChargeAmount').value = Number(state.minChargeAmount).toFixed(2);
+        document.getElementById('customPaletteColor').value = state.customPaletteHex;
+        document.getElementById('blockPattern').value = state.blockPattern;
+        document.getElementById('stitchMotif').value = state.stitchMotif;
+        document.getElementById('threadColorPicker').value = state.threadColor;
+        document.getElementById('battingMode').value = state.battingMode;
+        document.getElementById('battingPricePerYd').value = Number(state.battingPricePerYd).toFixed(2);
+        document.getElementById('battingMarkupPct').value = state.battingMarkupPct;
+        document.getElementById('useSeaming').checked = state.useSeaming;
+        document.getElementById('seamCount').value = state.seamCount;
+        document.getElementById('seamRate').value = Number(state.seamRate).toFixed(2);
+        document.getElementById('useWideback').checked = state.useWideback;
+        document.getElementById('widebackYards').value = state.widebackYards;
+        document.getElementById('widebackPrice').value = Number(state.widebackPrice).toFixed(2);
+        document.getElementById('threadFee').value = Number(state.threadFee).toFixed(2);
+        document.getElementById('specialtyThread').checked = state.specialtyThread;
+        document.getElementById('bindingFinish').value = state.bindingFinish;
+        document.getElementById('bindingRate').value = Number(state.bindingRate).toFixed(2);
+        document.getElementById('useRush').checked = state.useRush;
+        document.getElementById('rushType').value = state.rushType;
+        document.getElementById('rushValue').value = state.rushValue;
+        document.getElementById('useDiscount').checked = state.useDiscount;
+        document.getElementById('discountType').value = state.discountType;
+        document.getElementById('discountValue').value = state.discountValue;
+        document.getElementById('useTax').checked = state.useTax;
+        document.getElementById('taxRate').value = state.taxRate;
+        document.getElementById('quoteNotes').value = state.quoteNotes;
+        document.getElementById('showRuler').checked = state.showRuler;
+        toggleVisibility();
+      }
+
+      function toggleVisibility() {
+        document.getElementById('battingInputsWrap').classList.toggle('opacity-40', state.battingMode !== 'studio');
+        document.getElementById('battingPricePerYd').disabled = state.battingMode !== 'studio';
+        document.getElementById('battingMarkupPct').disabled = state.battingMode !== 'studio';
+        document.getElementById('seamingFields').classList.toggle('hidden', !state.useSeaming);
+        document.getElementById('widebackFields').classList.toggle('hidden', !state.useWideback);
+        document.getElementById('rushFields').classList.toggle('hidden', !state.useRush);
+        document.getElementById('discountFields').classList.toggle('hidden', !state.useDiscount);
+      }
+
+      /**
+       * Renders the live HTML5 Canvas Projected Quilt Look directly from studio controls.
+       */
+      function drawQuiltCanvas(targetCanvas, overrideWidth, overrideHeight) {
+        const wIn = Math.max(10, parseFloat(state.width) || 66);
+        const lIn = Math.max(10, parseFloat(state.length) || 86);
+        const cw = overrideWidth || 720;
+        const ch = overrideHeight || 560;
+        targetCanvas.width = cw;
+        targetCanvas.height = ch;
+        const ctx = targetCanvas.getContext('2d');
+
+        // Studio tabletop background
+        const bgGrad = ctx.createLinearGradient(0, 0, cw, ch);
+        bgGrad.addColorStop(0, '#F5EFE4');
+        bgGrad.addColorStop(1, '#E6DCCB');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, cw, ch);
+
+        // Soft wood grain lines
+        ctx.strokeStyle = 'rgba(120, 96, 68, 0.06)';
+        ctx.lineWidth = 1.5;
+        for (let y = 24; y < ch; y += 44) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(cw, y);
+          ctx.stroke();
+        }
+
+        // Calculate proportional quilt rectangle
+        const pad = state.showRuler ? 62 : 42;
+        const availW = cw - pad * 2;
+        const availH = ch - pad * 2;
+        const aspect = wIn / lIn;
+        let qW = availW;
+        let qH = qW / aspect;
+        if (qH > availH) {
+          qH = availH;
+          qW = qH * aspect;
+        }
+        const qX = (cw - qW) / 2;
+        const qY = (ch - qH) / 2;
+
+        // Drop shadow
+        ctx.save();
+        ctx.shadowColor = 'rgba(42, 34, 24, 0.24)';
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 12;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(qX, qY, qW, qH);
+        ctx.restore();
+
+        const hasBinding = state.bindingFinish !== 'none';
+        const bindSize = hasBinding ? Math.max(8, Math.min(16, Math.round(Math.min(qW, qH) * 0.032))) : 0;
+        const innerX = qX + bindSize;
+        const innerY = qY + bindSize;
+        const innerW = qW - bindSize * 2;
+        const innerH = qH - bindSize * 2;
+        const colors = getActivePaletteColors();
+
+        // Clip quilt top area
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(innerX, innerY, innerW, innerH);
+        ctx.clip();
+
+        // Draw chosen quilt block pattern
+        const cols = Math.max(3, Math.min(7, Math.round(wIn / 14)));
+        const rows = Math.max(3, Math.min(7, Math.round(lIn / 14)));
+        const cellW = innerW / cols;
+        const cellH = innerH / rows;
+
+        if (state.blockPattern === 'wholecloth') {
+          ctx.fillStyle = colors[0];
+          ctx.fillRect(innerX, innerY, innerW, innerH);
+        } else if (state.blockPattern === 'strip_modern') {
+          const stripH = innerH / 10;
+          for (let i = 0; i < 10; i++) {
+            ctx.fillStyle = colors[i % colors.length];
+            ctx.fillRect(innerX, innerY + i * stripH, innerW, stripH + 0.5);
+          }
+        } else {
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const x = innerX + c * cellW;
+              const y = innerY + r * cellH;
+              const c1 = colors[(r * 2 + c) % colors.length];
+              const c2 = colors[(r + c * 2 + 1) % colors.length];
+              const c3 = colors[(r + c + 2) % colors.length];
+
+              ctx.fillStyle = c1;
+              ctx.fillRect(x, y, cellW + 0.6, cellH + 0.6);
+
+              if (state.blockPattern === 'flying_geese') {
+                ctx.fillStyle = c2;
+                ctx.beginPath();
+                ctx.moveTo(x, y + cellH);
+                ctx.lineTo(x + cellW / 2, y);
+                ctx.lineTo(x + cellW, y + cellH);
+                ctx.closePath();
+                ctx.fill();
+              } else if (state.blockPattern === 'nine_patch') {
+                const sw = cellW / 3;
+                const sh = cellH / 3;
+                for (let sr = 0; sr < 3; sr++) {
+                  for (let sc = 0; sc < 3; sc++) {
+                    ctx.fillStyle = (sr + sc) % 2 === 0 ? c1 : c2;
+                    ctx.fillRect(x + sc * sw, y + sr * sh, sw + 0.5, sh + 0.5);
+                  }
+                }
+              } else if (state.blockPattern === 'log_cabin') {
+                ctx.fillStyle = c2;
+                ctx.fillRect(x + cellW * 0.16, y + cellH * 0.16, cellW * 0.68, cellH * 0.68);
+                ctx.fillStyle = c3;
+                ctx.fillRect(x + cellW * 0.34, y + cellH * 0.34, cellW * 0.32, cellH * 0.32);
+              }
+              ctx.strokeStyle = 'rgba(0,0,0,0.06)';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(x, y, cellW, cellH);
+            }
+          }
+        }
+
+        // Subtle cotton fabric weave texture
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1;
+        for (let wy = innerY; wy < innerY + innerH; wy += 6) {
+          ctx.beginPath();
+          ctx.moveTo(innerX, wy);
+          ctx.lineTo(innerX + innerW, wy);
+          ctx.stroke();
+        }
+
+        // Stitch density mapped to selected quilting tier
+        const densityMap = {
+          e2e_light: 64,
+          e2e_medium: 44,
+          e2e_dense: 28,
+          semi_custom: 42,
+          full_custom: 28,
+        };
+        const step = densityMap[state.selectedTierId] || 44;
+
+        ctx.save();
+        ctx.strokeStyle = state.threadColor;
+        ctx.globalAlpha = state.specialtyThread ? 0.94 : 0.72;
+        ctx.lineWidth = state.specialtyThread ? 1.8 : 1.3;
+        ctx.lineCap = 'round';
+        if (state.specialtyThread) {
+          ctx.shadowColor = 'rgba(255, 240, 180, 0.95)';
+          ctx.shadowBlur = 4;
+        }
+
+        // Border frame for Semi-Custom / Full Custom
+        if (state.selectedTierId === 'semi_custom' || state.selectedTierId === 'full_custom') {
+          const inset = Math.min(innerW, innerH) * 0.09;
+          ctx.strokeRect(innerX + inset, innerY + inset, innerW - inset * 2, innerH - inset * 2);
+        }
+
+        // Render chosen stitch motif
+        if (state.stitchMotif === 'clamshells') {
+          for (let y = innerY; y <= innerY + innerH + step; y += step * 0.65) {
+            const off = Math.round(y / (step * 0.65)) % 2 === 0 ? 0 : step * 0.5;
+            for (let x = innerX - step; x <= innerX + innerW + step; x += step) {
+              ctx.beginPath();
+              ctx.arc(x + off, y, step * 0.5, Math.PI, 0, false);
+              ctx.stroke();
+            }
+          }
+        } else if (state.stitchMotif === 'grid') {
+          for (let d = -innerH; d < innerW + innerH; d += step) {
+            ctx.beginPath();
+            ctx.moveTo(innerX + d, innerY);
+            ctx.lineTo(innerX + d + innerH, innerY + innerH);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(innerX + d, innerY + innerH);
+            ctx.lineTo(innerX + d + innerH, innerY);
+            ctx.stroke();
+          }
+        } else if (state.stitchMotif === 'feathers') {
+          for (let y = innerY + step * 0.5; y < innerY + innerH; y += step) {
+            for (let x = innerX + step * 0.5; x < innerX + innerW; x += step * 1.1) {
+              ctx.beginPath();
+              ctx.ellipse(x, y, step * 0.38, step * 0.2, -0.4, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.ellipse(x + step * 0.2, y - step * 0.12, step * 0.32, step * 0.16, 0.4, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+        } else if (state.stitchMotif === 'vines') {
+          for (let y = innerY + step * 0.5; y < innerY + innerH; y += step) {
+            ctx.beginPath();
+            for (let x = innerX; x <= innerX + innerW; x += 6) {
+              const wy = y + Math.sin(x * 0.08) * (step * 0.28);
+              if (x === innerX) ctx.moveTo(x, wy);
+              else ctx.lineTo(x, wy);
+            }
+            ctx.stroke();
+            for (let x = innerX + step * 0.5; x < innerX + innerW; x += step) {
+              ctx.beginPath();
+              ctx.arc(x, y - step * 0.2, step * 0.14, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+        } else if (state.stitchMotif === 'meander') {
+          for (let y = innerY + step * 0.45; y < innerY + innerH; y += step * 0.85) {
+            ctx.beginPath();
+            for (let x = innerX; x <= innerX + innerW; x += step * 0.45) {
+              const dir = Math.round(x / (step * 0.45)) % 2 === 0 ? 1 : -1;
+              ctx.quadraticCurveTo(x + step * 0.2, y + dir * step * 0.4, x + step * 0.45, y);
+            }
+            ctx.stroke();
+          }
+        } else {
+          // Swirls & Loops
+          for (let y = innerY + step * 0.5; y < innerY + innerH; y += step) {
+            ctx.beginPath();
+            for (let x = innerX; x <= innerX + innerW; x += step * 0.5) {
+              const wave = Math.sin((x / step) * Math.PI) * (step * 0.3);
+              if (x === innerX) ctx.moveTo(x, y + wave);
+              else ctx.quadraticCurveTo(x - step * 0.25, y - wave * 1.1, x, y + wave);
+            }
+            ctx.stroke();
+          }
+        }
+
+        // Specialty metallic sparkle dots
+        if (state.specialtyThread) {
+          ctx.fillStyle = 'rgba(255, 252, 224, 0.9)';
+          for (let i = 0; i < 42; i++) {
+            const sx = innerX + ((i * 197) % Math.max(10, innerW));
+            const sy = innerY + ((i * 131) % Math.max(10, innerH));
+            ctx.beginPath();
+            ctx.arc(sx, sy, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        // Soft studio window daylight highlight
+        const light = ctx.createLinearGradient(innerX, innerY, innerX + innerW, innerY + innerH);
+        light.addColorStop(0, 'rgba(255,255,255,0.14)');
+        light.addColorStop(0.55, 'rgba(255,255,255,0)');
+        light.addColorStop(1, 'rgba(0,0,0,0.08)');
+        ctx.fillStyle = light;
+        ctx.fillRect(innerX, innerY, innerW, innerH);
+        ctx.restore();
+
+        // Draw binding border if selected
+        if (hasBinding) {
+          ctx.save();
+          ctx.strokeStyle = state.bindingColor;
+          ctx.lineWidth = bindSize;
+          ctx.strokeRect(qX + bindSize / 2, qY + bindSize / 2, qW - bindSize, qH - bindSize);
+          // Hand-finished / machine stitching dash line
+          ctx.strokeStyle = state.threadColor;
+          ctx.globalAlpha = 0.7;
+          ctx.lineWidth = 1;
+          ctx.setLineDash(state.bindingFinish === 'hand' ? [3, 4] : [5, 3]);
+          ctx.strokeRect(qX + bindSize + 2, qY + bindSize + 2, qW - bindSize * 2 - 4, qH - bindSize * 2 - 4);
+          ctx.restore();
+        }
+
+        // Dimension Ruler Overlay
+        if (state.showRuler) {
+          ctx.save();
+          ctx.strokeStyle = '#3B574B';
+          ctx.fillStyle = '#3B574B';
+          ctx.lineWidth = 1.5;
+          ctx.font = 'bold 14px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          // Top width arrow
+          const ty = qY - 18;
+          ctx.beginPath();
+          ctx.moveTo(qX, ty);
+          ctx.lineTo(qX + qW, ty);
+          ctx.stroke();
+          ctx.fillText(`${wIn}"`, qX + qW / 2, ty - 12);
+          ctx.beginPath(); ctx.moveTo(qX, ty - 5); ctx.lineTo(qX, ty + 5); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(qX + qW, ty - 5); ctx.lineTo(qX + qW, ty + 5); ctx.stroke();
+
+          // Left length arrow
+          const lx = qX - 18;
+          ctx.beginPath();
+          ctx.moveTo(lx, qY);
+          ctx.lineTo(lx, qY + qH);
+          ctx.stroke();
+          ctx.save();
+          ctx.translate(lx - 15, qY + qH / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText(`${lIn}"`, 0, 0);
+          ctx.restore();
+          ctx.beginPath(); ctx.moveTo(lx - 5, qY); ctx.lineTo(lx + 5, qY); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(lx - 5, qY + qH); ctx.lineTo(lx + 5, qY + qH); ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      /**
+       * Recalculates all pricing, updates DOM quote card, and redraws live canvas.
+       */
+      function updateAll() {
+        const w = Math.max(0, parseFloat(state.width) || 0);
+        const l = Math.max(0, parseFloat(state.length) || 0);
+        const sqIn = Math.round(w * l);
+        const sqFt = sqIn / 144;
+        const perimeter = Math.round((w + l) * 2);
+        const linearYds = l / 36;
+
+        document.getElementById('statSqIn').textContent = sqIn.toLocaleString();
+        document.getElementById('statSqFt').textContent = sqFt.toFixed(2);
+        document.getElementById('statPerimeter').textContent = perimeter.toLocaleString();
+        document.getElementById('statLinearYds').textContent = linearYds.toFixed(2);
+        document.getElementById('bindingPerimeterText').textContent = perimeter + '"';
+
+        // Batting (+4" overhang per side = +8" total, rounded up to nearest 1/8 yd)
+        const reqW = w > 0 ? w + 8 : 0;
+        const reqL = l > 0 ? l + 8 : 0;
+        const batYds = reqL > 0 ? Math.ceil((reqL / 36) * 8) / 8 : 0;
+        document.getElementById('battingOverhangNote').textContent = `Needs ${reqW}" × ${reqL}" (+4" overhang/side)`;
+        document.getElementById('widebackBadge').textContent = `${batYds.toFixed(3).replace(/0$/, '')} yds`;
+
+        let battingCost = 0;
+        if (state.battingMode === 'studio') {
+          battingCost = batYds * (parseFloat(state.battingPricePerYd) || 0) * (1 + (parseFloat(state.battingMarkupPct) || 0) / 100);
+          document.getElementById('battingSummaryText').innerHTML =
+            `Studio cut: <strong class="text-charcoal">${batYds.toFixed(3).replace(/0$/, '')} linear yds</strong> (incl. +8" allowance, rounded up to nearest 1/8 yd).`;
+        } else if (state.battingMode === 'customer') {
+          document.getElementById('battingSummaryText').innerHTML =
+            `Customer supplies batting (minimum <strong class="text-charcoal">${reqW}" × ${reqL}"</strong>).`;
+        } else {
+          document.getElementById('battingSummaryText').textContent = 'Batting disabled for this quote.';
+        }
+
+        // Quilting labor
+        const tier = state.tiers.find((t) => t.id === state.selectedTierId) || state.tiers[1];
+        let labor = sqIn * tier.rate;
+        let minApplied = false;
+        if (state.useMinCharge && state.minChargeAmount > 0 && labor < state.minChargeAmount && sqIn > 0) {
+          labor = state.minChargeAmount;
+          minApplied = true;
+        }
+
+        const seamingCost = state.useSeaming ? (parseFloat(state.seamCount) || 0) * (parseFloat(state.seamRate) || 0) : 0;
+        const widebackCost = state.useWideback ? (parseFloat(state.widebackYards) || 0) * (parseFloat(state.widebackPrice) || 0) : 0;
+        const threadBase = parseFloat(state.threadFee) || 0;
+        const specialtyCost = state.specialtyThread ? 12 : 0;
+        const threadTotal = threadBase + specialtyCost;
+        const bindingCost = state.bindingFinish !== 'none' ? perimeter * (parseFloat(state.bindingRate) || 0) : 0;
+
+        const baseSubtotal = labor + battingCost + seamingCost + widebackCost + threadTotal + bindingCost;
+        const rushCost = state.useRush
+          ? (state.rushType === 'pct' ? labor * ((parseFloat(state.rushValue) || 0) / 100) : (parseFloat(state.rushValue) || 0))
+          : 0;
+        const preDiscount = baseSubtotal + rushCost;
+        const discountAmt = state.useDiscount
+          ? (state.discountType === 'pct' ? preDiscount * ((parseFloat(state.discountValue) || 0) / 100) : (parseFloat(state.discountValue) || 0))
+          : 0;
+        const afterDiscount = Math.max(0, preDiscount - discountAmt);
+        const taxAmt = state.useTax ? afterDiscount * ((parseFloat(state.taxRate) || 0) / 100) : 0;
+        const grandTotal = afterDiscount + taxAmt;
+        const deposit = grandTotal * 0.5;
+
+        const items = [
+          { title: tier.name, sub: minApplied ? 'Minimum studio charge' : `${sqIn.toLocaleString()} sq in @ $${tier.rate.toFixed(3)}`, amount: labor },
+        ];
+        if (state.battingMode === 'studio') items.push({ title: 'Studio Batting', sub: `${batYds.toFixed(3).replace(/0$/, '')} yds (${reqW}"×${reqL}")`, amount: battingCost });
+        if (state.battingMode === 'customer') items.push({ title: 'Batting', sub: `Customer supplied (${reqW}"×${reqL}")`, amount: 0, note: 'Supplied' });
+        if (seamingCost > 0) items.push({ title: 'Backing Seaming / Piecing', sub: `${state.seamCount} seam(s)`, amount: seamingCost });
+        if (widebackCost > 0) items.push({ title: '108" Wideback Fabric', sub: `${state.widebackYards} yds`, amount: widebackCost });
+        if (threadTotal > 0) items.push({ title: 'Thread & Bobbins', sub: state.specialtyThread ? 'Includes Specialty/Metallic (+$12)' : 'Standard thread fee', amount: threadTotal });
+        if (bindingCost > 0) {
+          const bfEl = document.getElementById('bindingFinish');
+          items.push({ title: bfEl.options[bfEl.selectedIndex].text.split('(')[0].trim(), sub: `${perimeter}" @ ${fmtMoney(state.bindingRate)}/in`, amount: bindingCost });
+        }
+        if (rushCost > 0) items.push({ title: 'Rush Order Fee', sub: state.rushType === 'pct' ? `+${state.rushValue}% on labor` : 'Flat expedite fee', amount: rushCost, accent: true });
+        if (discountAmt > 0) items.push({ title: 'Discount', sub: state.discountType === 'pct' ? `-${state.discountValue}% off` : 'Flat discount', amount: -discountAmt, discount: true });
+
+        // Update Quote Card DOM
+        document.getElementById('cardStudioName').textContent = state.studioName.trim() || 'Quiltworks Studio';
+        document.getElementById('cardClientName').textContent = state.clientName.trim() || 'Valued Quilter';
+        document.getElementById('cardQuiltName').textContent = state.quiltName.trim() || `${w}" × ${l}" Quilt`;
+        document.getElementById('cardDate').textContent = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        document.getElementById('cardContactWrap').classList.toggle('hidden', !state.clientContact.trim());
+        document.getElementById('cardClientContact').textContent = state.clientContact.trim();
+        document.getElementById('cardDueWrap').classList.toggle('hidden', !state.dueDate);
+        document.getElementById('cardDueDate').textContent = state.dueDate;
+
+        document.getElementById('lineItemsList').innerHTML = items.map((it) => `
+          <div class="py-2 flex items-start justify-between gap-3">
+            <div>
+              <div class="font-semibold ${it.accent ? 'text-terracotta-600' : it.discount ? 'text-sage-700' : 'text-charcoal'}">${it.title}</div>
+              <div class="text-xs text-muted">${it.sub}</div>
+            </div>
+            <div class="font-bold shrink-0 ${it.note ? 'text-xs text-muted font-medium' : it.accent ? 'text-terracotta-600' : it.discount ? 'text-sage-700' : 'text-charcoal'}">
+              ${it.note ? it.note : (it.amount < 0 ? '-' + fmtMoney(Math.abs(it.amount)) : fmtMoney(it.amount))}
+            </div>
+          </div>
+        `).join('');
+
+        document.getElementById('taxRow').classList.toggle('hidden', !state.useTax);
+        document.getElementById('taxRateText').textContent = state.taxRate;
+        document.getElementById('taxAmountText').textContent = fmtMoney(taxAmt);
+        document.getElementById('grandTotalText').textContent = fmtMoney(grandTotal);
+        document.getElementById('depositText').textContent = fmtMoney(deposit);
+
+        document.getElementById('cardNotesBox').classList.toggle('hidden', !state.quoteNotes.trim());
+        document.getElementById('cardNotesText').textContent = state.quoteNotes.trim();
+
+        const bpSel = document.getElementById('blockPattern');
+        const smSel = document.getElementById('stitchMotif');
+        document.getElementById('canvasCaptionLeft').textContent =
+          `${bpSel.options[bpSel.selectedIndex].text} • ${smSel.options[smSel.selectedIndex].text}`;
+        document.getElementById('canvasCaptionRight').textContent = `${w}" × ${l}"`;
+
+        latestCalc = { w, l, sqIn, perimeter, items, taxAmt, grandTotal, deposit };
+        drawQuiltCanvas(document.getElementById('quiltCanvas'));
+        saveState();
+      }
+
+      /**
+       * Generates a crisp, shareable PNG combining the projected quilt canvas + studio header + total quote.
+       */
+      function downloadVisualQuoteCard() {
+        if (!latestCalc) return;
+        const card = document.createElement('canvas');
+        card.width = 1080;
+        card.height = 1280;
+        const ctx = card.getContext('2d');
+
+        // Background
+        ctx.fillStyle = '#FAF8F5';
+        ctx.fillRect(0, 0, card.width, card.height);
+
+        // Header Bar
+        ctx.fillStyle = '#3B574B';
+        ctx.fillRect(0, 0, card.width, 150);
+        ctx.fillStyle = '#E2ECE7';
+        ctx.font = 'bold 20px Inter, sans-serif';
+        ctx.fillText('LONGARM QUILTING VISUAL QUOTE', 56, 56);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 42px Georgia, serif';
+        ctx.fillText(state.studioName.trim() || 'Quiltworks Studio', 56, 112);
+
+        // Client / Quilt Strip
+        ctx.fillStyle = '#2B2825';
+        ctx.font = 'bold 28px Inter, sans-serif';
+        ctx.fillText(`For: ${state.clientName.trim() || 'Valued Quilter'}`, 56, 206);
+        ctx.fillStyle = '#6F6962';
+        ctx.font = '24px Inter, sans-serif';
+        ctx.fillText(`${state.quiltName.trim() || 'Custom Quilt'}  •  ${latestCalc.w}" × ${latestCalc.l}" (${latestCalc.sqIn.toLocaleString()} sq in)`, 56, 244);
+
+        // Render high-res quilt mockup onto offscreen canvas
+        const temp = document.createElement('canvas');
+        drawQuiltCanvas(temp, 968, 660);
+        ctx.drawImage(temp, 56, 276);
+
+        // Summary Box
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#E6DEC8';
+        ctx.lineWidth = 3;
+        ctx.fillRect(56, 970, 968, 250);
+        ctx.strokeRect(56, 970, 968, 250);
+
+        const tier = state.tiers.find((t) => t.id === state.selectedTierId) || state.tiers[1];
+        const bpSel = document.getElementById('blockPattern');
+        const smSel = document.getElementById('stitchMotif');
+        ctx.fillStyle = '#2B2825';
+        ctx.font = 'bold 26px Inter, sans-serif';
+        ctx.fillText(`Style: ${tier.name}`, 90, 1026);
+        ctx.fillStyle = '#6F6962';
+        ctx.font = '22px Inter, sans-serif';
+        ctx.fillText(`Pattern: ${bpSel.options[bpSel.selectedIndex].text}  •  Motif: ${smSel.options[smSel.selectedIndex].text}`, 90, 1064);
+
+        if (state.quoteNotes.trim()) {
+          ctx.fillStyle = '#A15942';
+          ctx.font = '20px Inter, sans-serif';
+          ctx.fillText(`Notes: ${state.quoteNotes.trim().slice(0, 56)}`, 90, 1106);
+        }
+
+        // Total Callout
+        ctx.fillStyle = '#F2F6F4';
+        ctx.fillRect(680, 996, 314, 198);
+        ctx.fillStyle = '#4A6B5D';
+        ctx.font = 'bold 20px Inter, sans-serif';
+        ctx.fillText('ESTIMATED TOTAL', 710, 1044);
+        ctx.fillStyle = '#2A4037';
+        ctx.font = 'bold 58px Georgia, serif';
+        ctx.fillText(fmtMoney(latestCalc.grandTotal), 710, 1114);
+        ctx.fillStyle = '#6F6962';
+        ctx.font = '20px Inter, sans-serif';
+        ctx.fillText(`50% Deposit: ${fmtMoney(latestCalc.deposit)}`, 710, 1158);
+
+        const link = document.createElement('a');
+        const slug = (state.quiltName || 'quilt-quote').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        link.download = `${slug}-visual-quote.png`;
+        link.href = card.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Visual Quote Card (PNG) downloaded!');
+      }
+
+      function copySmsQuote() {
+        if (!latestCalc) return;
+        const lines = [
+          `🧵 ${state.studioName.trim() || 'Quiltworks Studio'} — Quilting Quote`,
+          ``,
+          `Hi ${state.clientName.trim() || 'there'}! Here is the estimate for your ${state.quiltName.trim() ? `"${state.quiltName.trim()}" ` : ''}quilt (${latestCalc.w}" × ${latestCalc.l}", ${latestCalc.sqIn.toLocaleString()} sq in):`,
+          ``,
+        ];
+        latestCalc.items.forEach((it) => {
+          lines.push(`• ${it.title}: ${it.note ? it.note : (it.amount < 0 ? '-' + fmtMoney(Math.abs(it.amount)) : fmtMoney(it.amount))}`);
+        });
+        if (state.useTax) lines.push(`• Sales Tax (${state.taxRate}%): ${fmtMoney(latestCalc.taxAmt)}`);
+        lines.push(``, `Estimated Total: ${fmtMoney(latestCalc.grandTotal)}`, `50% Deposit to book: ${fmtMoney(latestCalc.deposit)}`);
+        if (state.dueDate) lines.push(`Target Due Date: ${state.dueDate}`);
+        if (state.quoteNotes.trim()) lines.push(`Notes: ${state.quoteNotes.trim()}`);
+        lines.push(``, `Let me know if you'd like to get this on the frame!`);
+
+        const ta = document.createElement('textarea');
+        ta.value = lines.join('\n');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Text / SMS Quote copied to clipboard!');
+      }
+
+      // Saved Quotes Modal Logic
+      function getSaved() {
+        try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch { return []; }
+      }
+      function renderSaved() {
+        const list = getSaved();
+        document.getElementById('savedCountBadge').textContent = list.length;
+        document.getElementById('savedFooterCount').textContent = `${list.length} quote${list.length === 1 ? '' : 's'} saved`;
+        document.getElementById('clearAllSavedBtn').classList.toggle('hidden', list.length === 0);
+        const container = document.getElementById('savedQuotesList');
+        if (list.length === 0) {
+          container.innerHTML = '<p class="text-sm text-muted italic text-center py-8">No saved quotes yet. Click "Save Quote" in the header to store estimates locally.</p>';
+          return;
+        }
+        container.innerHTML = list.map((q, i) => `
+          <div class="bg-linen/80 border border-borderwarm rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-charcoal truncate">${q.clientName || 'Valued Quilter'} — ${q.quiltName || `${q.w}"×${q.l}" Quilt`}</div>
+              <div class="text-xs text-muted">${q.date} • ${q.w}"×${q.l}" • <strong class="text-sage-700">${fmtMoney(q.total)}</strong></div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-load="${i}" class="text-xs font-semibold bg-white hover:bg-sage-600 hover:text-white border border-borderwarm px-2.5 py-1.5 rounded-lg cursor-pointer">Load</button>
+              <button type="button" data-dup="${i}" class="text-xs font-semibold bg-white hover:bg-parchment border border-borderwarm px-2.5 py-1.5 rounded-lg cursor-pointer">Dup</button>
+              <button type="button" data-del="${i}" class="text-xs text-muted hover:text-terracotta-600 p-1.5 cursor-pointer" aria-label="Delete quote">✕</button>
+            </div>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('[data-load]').forEach((b) => b.addEventListener('click', () => {
+          const item = getSaved()[Number(b.dataset.load)];
+          if (item?.snapshot) {
+            state = { ...state, ...item.snapshot };
+            syncInputs(); renderTiers(); renderSwatches(); updateAll();
+            document.getElementById('savedModal').classList.add('hidden');
+            document.getElementById('savedModal').classList.remove('flex');
+            showToast('Quote loaded!');
+          }
+        }));
+        container.querySelectorAll('[data-dup]').forEach((b) => b.addEventListener('click', () => {
+          const all = getSaved();
+          const idx = Number(b.dataset.dup);
+          const copy = JSON.parse(JSON.stringify(all[idx]));
+          copy.clientName = (copy.clientName || 'Client') + ' (Copy)';
+          all.unshift(copy);
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(all));
+          renderSaved();
+          showToast('Quote duplicated!');
+        }));
+        container.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
+          const all = getSaved();
+          all.splice(Number(b.dataset.del), 1);
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(all));
+          renderSaved();
+        }));
+      }
+
+      function bindEvents() {
+        const bind = (id, key, num = false) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            state[key] = num ? (parseFloat(e.target.value) || 0) : e.target.value;
+            updateAll();
+          });
+        };
+        const bindCheck = (id, key) => {
+          document.getElementById(id).addEventListener('change', (e) => {
+            state[key] = e.target.checked;
+            toggleVisibility();
+            updateAll();
+          });
+        };
+
+        bind('studioName', 'studioName');
+        bind('clientName', 'clientName');
+        bind('clientContact', 'clientContact');
+        bind('quiltName', 'quiltName');
+        bind('dueDate', 'dueDate');
+        bind('quiltWidth', 'width', true);
+        bind('quiltLength', 'length', true);
+        bind('minChargeAmount', 'minChargeAmount', true);
+        bind('battingPricePerYd', 'battingPricePerYd', true);
+        bind('battingMarkupPct', 'battingMarkupPct', true);
+        bind('seamCount', 'seamCount', true);
+        bind('seamRate', 'seamRate', true);
+        bind('widebackYards', 'widebackYards', true);
+        bind('widebackPrice', 'widebackPrice', true);
+        bind('threadFee', 'threadFee', true);
+        bind('bindingRate', 'bindingRate', true);
+        bind('rushValue', 'rushValue', true);
+        bind('discountValue', 'discountValue', true);
+        bind('taxRate', 'taxRate', true);
+        bind('quoteNotes', 'quoteNotes');
+
+        bindCheck('useMinCharge', 'useMinCharge');
+        bindCheck('useSeaming', 'useSeaming');
+        bindCheck('useWideback', 'useWideback');
+        bindCheck('specialtyThread', 'specialtyThread');
+        bindCheck('useRush', 'useRush');
+        bindCheck('useDiscount', 'useDiscount');
+        bindCheck('useTax', 'useTax');
+        bindCheck('showRuler', 'showRuler');
+
+        document.getElementById('blockPattern').addEventListener('change', (e) => { state.blockPattern = e.target.value; updateAll(); });
+        document.getElementById('stitchMotif').addEventListener('change', (e) => { state.stitchMotif = e.target.value; updateAll(); });
+        document.getElementById('battingMode').addEventListener('change', (e) => { state.battingMode = e.target.value; toggleVisibility(); updateAll(); });
+        document.getElementById('rushType').addEventListener('change', (e) => { state.rushType = e.target.value; updateAll(); });
+        document.getElementById('discountType').addEventListener('change', (e) => { state.discountType = e.target.value; updateAll(); });
+
+        document.getElementById('bindingFinish').addEventListener('change', (e) => {
+          state.bindingFinish = e.target.value;
+          const rate = parseFloat(e.target.options[e.target.selectedIndex].dataset.rate) || 0;
+          state.bindingRate = rate;
+          document.getElementById('bindingRate').value = rate.toFixed(2);
+          updateAll();
+        });
+
+        document.getElementById('customPaletteColor').addEventListener('input', (e) => {
+          state.customPaletteHex = e.target.value;
+          state.paletteId = 'custom';
+          renderSwatches();
+          updateAll();
+        });
+
+        document.getElementById('threadColorPicker').addEventListener('input', (e) => {
+          state.threadColor = e.target.value;
+          renderSwatches();
+          updateAll();
+        });
+
+        document.getElementById('matchTopBindingBtn').addEventListener('click', () => {
+          state.bindingColor = getActivePaletteColors()[0];
+          renderSwatches();
+          updateAll();
+          showToast('Binding color matched to quilt top!');
+        });
+
+        document.querySelectorAll('.preset-btn').forEach((btn) => btn.addEventListener('click', () => {
+          const p = SIZE_PRESETS[btn.dataset.preset];
+          if (!p) return;
+          state.width = p.width;
+          state.length = p.length;
+          state.widebackYards = Math.ceil(((p.length + 8) / 36) * 8) / 8;
+          syncInputs();
+          updateAll();
+          showToast(`${p.label} (${p.width}" × ${p.length}") applied`);
+        }));
+
+        document.getElementById('downloadCardBtn').addEventListener('click', downloadVisualQuoteCard);
+        document.getElementById('copySmsBtn').addEventListener('click', copySmsQuote);
+        document.getElementById('printInvoiceBtn').addEventListener('click', () => window.print());
+
+        document.getElementById('saveQuoteBtn').addEventListener('click', () => {
+          if (!latestCalc) return;
+          const all = getSaved();
+          all.unshift({
+            date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+            clientName: state.clientName.trim(),
+            quiltName: state.quiltName.trim(),
+            w: state.width,
+            l: state.length,
+            total: latestCalc.grandTotal,
+            snapshot: JSON.parse(JSON.stringify(state)),
+          });
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(all.slice(0, 30)));
+          renderSaved();
+          showToast('Customer quote saved!');
+        });
+
+        document.getElementById('openSavedModalBtn').addEventListener('click', () => {
+          renderSaved();
+          const m = document.getElementById('savedModal');
+          m.classList.remove('hidden'); m.classList.add('flex');
+        });
+        document.getElementById('closeSavedModal').addEventListener('click', () => {
+          const m = document.getElementById('savedModal');
+          m.classList.add('hidden'); m.classList.remove('flex');
+        });
+        document.getElementById('clearAllSavedBtn').addEventListener('click', () => {
+          localStorage.removeItem(HISTORY_KEY);
+          renderSaved();
+          showToast('Saved quote history cleared.');
+        });
+
+        document.getElementById('resetQuoteBtn').addEventListener('click', () => {
+          state.clientName = '';
+          state.clientContact = '';
+          state.quiltName = '';
+          state.dueDate = '';
+          state.width = 66;
+          state.length = 86;
+          state.quoteNotes = '';
+          state.useRush = false;
+          state.useDiscount = false;
+          state.useSeaming = false;
+          state.useWideback = false;
+          syncInputs();
+          updateAll();
+          showToast('Ready for a new customer quote!');
+        });
+
+        // PRO Studio Suite Modal
+        const proModal = document.getElementById('proModal');
+        const closeProModal = () => {
+          proModal.classList.add('hidden');
+          proModal.classList.remove('flex');
+        };
+        document.querySelectorAll('.pro-teaser-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.getElementById('proModalTitle').textContent = btn.dataset.proFeature || 'PRO Studio Suite';
+            proModal.classList.remove('hidden');
+            proModal.classList.add('flex');
+          });
+        });
+        document.getElementById('closeProModal').addEventListener('click', closeProModal);
+        document.getElementById('dismissProModalBtn').addEventListener('click', closeProModal);
+        proModal.addEventListener('click', (e) => {
+          if (e.target === proModal) closeProModal();
+        });
+      }
+
+      /**
+       * Shows the "Zero AI. Offline. Privacy First." splash banner on every page load.
+       * Stays visible until the user clicks "Enter Studio" or clicks the backdrop.
+       */
+      function initOfflineSplash() {
+        const splash = document.getElementById('offline-splash');
+        const btn = document.getElementById('offline-splash-btn');
+        const replayBtn = document.getElementById('replaySplashBtn');
+        if (!splash || !btn) return;
+
+        const showSplash = () => {
+          requestAnimationFrame(() => splash.classList.add('is-visible'));
+        };
+
+        const dismiss = () => {
+          splash.classList.remove('is-visible');
+        };
+
+        showSplash();
+        btn.addEventListener('click', dismiss);
+        splash.addEventListener('click', (e) => {
+          if (e.target === splash) dismiss();
+        });
+        if (replayBtn) {
+          replayBtn.addEventListener('click', showSplash);
+        }
+      }
+
+      /**
+       * Generates embedded SVG + PNG quilt-block app icons, injects an inline
+       * Web App Manifest (Blob URI), registers an inline Service Worker on HTTPS,
+       * and wires up the "Install App / Add to Home Screen" button & modal.
+       */
+      function initPWA() {
+        const svgIcon = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+            <rect width="512" height="512" rx="112" fill="#3B574B"/>
+            <rect x="64" y="64" width="384" height="384" rx="56" fill="#FAF8F5"/>
+            <rect x="92" y="92" width="328" height="328" rx="36" fill="none" stroke="#4A6B5D" stroke-width="18"/>
+            <polygon points="256,92 420,256 256,420 92,256" fill="#B86B52" fill-opacity="0.88"/>
+            <polygon points="256,148 364,256 256,364 148,256" fill="#4A6B5D"/>
+            <circle cx="256" cy="256" r="44" fill="#FAF8F5"/>
+            <path d="M256 92v328M92 256h328" stroke="#FAF8F5" stroke-width="10" stroke-dasharray="16 14" stroke-opacity="0.75"/>
+          </svg>
+        `.trim();
+
+        const svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+        // 1. Inject SVG favicon
+        const favLink = document.getElementById('dynamicFavicon');
+        if (favLink) favLink.href = svgDataUrl;
+
+        // 2. Render PNG icon via Canvas for iOS apple-touch-icon & manifest compatibility
+        const buildManifestWithIcon = (png180, png512) => {
+          const appleLink = document.getElementById('dynamicAppleIcon');
+          if (appleLink) appleLink.href = png180 || svgDataUrl;
+
+          const startUrl = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
+            ? window.location.href.split('#')[0]
+            : './';
+
+          const manifestObj = {
+            name: 'Quiltworks Studio',
+            short_name: 'Quiltworks',
+            description: 'Zero AI. Offline. Privacy First. Longarm quilting price estimator & visual quote studio.',
+            start_url: startUrl,
+            display: 'standalone',
+            orientation: 'any',
+            background_color: '#FAF8F5',
+            theme_color: '#3B574B',
+            icons: [
+              { src: svgDataUrl, sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+              ...(png180 ? [{ src: png180, sizes: '180x180', type: 'image/png', purpose: 'any' }] : []),
+              ...(png512 ? [{ src: png512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] : []),
+            ],
+          };
+
+          try {
+            const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+            const manifestUrl = URL.createObjectURL(manifestBlob);
+            const manLink = document.getElementById('dynamicManifest');
+            if (manLink) manLink.href = manifestUrl;
+          } catch (e) {
+            console.warn('Could not attach dynamic manifest:', e);
+          }
+        };
+
+        try {
+          const img = new Image();
+          img.onload = () => {
+            const toPng = (size) => {
+              const c = document.createElement('canvas');
+              c.width = size;
+              c.height = size;
+              const ctx = c.getContext('2d');
+              ctx.drawImage(img, 0, 0, size, size);
+              return c.toDataURL('image/png');
+            };
+            buildManifestWithIcon(toPng(180), toPng(512));
+          };
+          img.onerror = () => buildManifestWithIcon(null, null);
+          img.src = svgDataUrl;
+        } catch {
+          buildManifestWithIcon(null, null);
+        }
+
+        // 3. Inline Service Worker for offline caching (skipped on file://)
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+          try {
+            const swCode = `
+              const CACHE = 'quiltworks-studio-v1';
+              self.addEventListener('install', (e) => {
+                self.skipWaiting();
+              });
+              self.addEventListener('activate', (e) => {
+                e.waitUntil(self.clients.claim());
+              });
+              self.addEventListener('fetch', (e) => {
+                if (e.request.method !== 'GET') return;
+                e.respondWith(
+                  caches.match(e.request).then((cached) => {
+                    return cached || fetch(e.request).then((resp) => {
+                      if (resp && resp.status === 200) {
+                        const clone = resp.clone();
+                        caches.open(CACHE).then((c) => c.put(e.request, clone));
+                      }
+                      return resp;
+                    }).catch(() => cached);
+                  })
+                );
+              });
+            `;
+            const swBlob = new Blob([swCode], { type: 'text/javascript' });
+            const swUrl = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swUrl).catch(() => {});
+          } catch {
+            // Gracefully ignore in restricted iframes or browsers
+          }
+        }
+
+        // 4. Native Install Prompt & Friendly Guide Modal
+        let deferredPrompt = null;
+        const installBtn = document.getElementById('installAppBtn');
+        const installModal = document.getElementById('installModal');
+        const closeInstallModal = document.getElementById('closeInstallModal');
+        const dismissInstallModalBtn = document.getElementById('dismissInstallModalBtn');
+        const nativeBox = document.getElementById('installNativePromptBox');
+        const nativeBtn = document.getElementById('installNativeBtn');
+
+        const openInstallModal = () => {
+          if (!installModal) return;
+          if (nativeBox) nativeBox.classList.toggle('hidden', !deferredPrompt);
+          installModal.classList.remove('hidden');
+          installModal.classList.add('flex');
+        };
+
+        const hideInstallModal = () => {
+          if (!installModal) return;
+          installModal.classList.add('hidden');
+          installModal.classList.remove('flex');
+        };
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredPrompt = e;
+          if (nativeBox) nativeBox.classList.remove('hidden');
+        });
+
+        window.addEventListener('appinstalled', () => {
+          deferredPrompt = null;
+          if (nativeBox) nativeBox.classList.add('hidden');
+          hideInstallModal();
+          showToast('Quiltworks Studio installed!');
+        });
+
+        if (installBtn) {
+          installBtn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+              try {
+                deferredPrompt.prompt();
+                const choice = await deferredPrompt.userChoice;
+                if (choice.outcome === 'accepted') {
+                  deferredPrompt = null;
+                  showToast('Installing Quiltworks Studio...');
+                  return;
+                }
+              } catch {
+                // Fall back to instructions modal
+              }
+            }
+            openInstallModal();
+          });
+        }
+
+        if (nativeBtn) {
+          nativeBtn.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            hideInstallModal();
+          });
+        }
+
+        if (closeInstallModal) closeInstallModal.addEventListener('click', hideInstallModal);
+        if (dismissInstallModalBtn) dismissInstallModalBtn.addEventListener('click', hideInstallModal);
+        if (installModal) {
+          installModal.addEventListener('click', (e) => {
+            if (e.target === installModal) hideInstallModal();
+          });
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        initPWA();
+        initOfflineSplash();
+        loadState();
+        renderTiers();
+        renderSwatches();
+        syncInputs();
+        bindEvents();
+        updateAll();
+        renderSaved();
+      });
+    })();
+  </script>
+</body>
+</html>
